@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Attendance Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(-100%); }
+            to { transform: translateX(0); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-lg border-b-4 border-blue-600">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-6">
+                <div class="flex items-center">
+                    <div class="bg-blue-600 p-3 rounded-lg mr-4">
+                        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl font-bold text-gray-900">AttendanceHub</h1>
+                        <p class="text-gray-600">Employee Management System</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <div class="text-sm text-gray-500">Current Time</div>
+                    <div id="currentTime" class="text-lg font-semibold text-gray-900"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Navigation Tabs -->
+        <div class="bg-white rounded-lg shadow-md mb-8">
+            <div class="border-b border-gray-200">
+                <nav class="flex space-x-8 px-6">
+                    <button onclick="showTab('dashboard')" id="dashboardTab" class="tab-button py-4 px-2 border-b-2 border-blue-500 text-blue-600 font-medium">
+                        Dashboard
+                    </button>
+                    <button onclick="showTab('employees')" id="employeesTab" class="tab-button py-4 px-2 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium">
+                        Employee Management
+                    </button>
+                    <button onclick="showTab('attendance')" id="attendanceTab" class="tab-button py-4 px-2 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium">
+                        Mark Attendance
+                    </button>
+                    <button onclick="showTab('reports')" id="reportsTab" class="tab-button py-4 px-2 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium">
+                        Reports & Export
+                    </button>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboardContent" class="tab-content">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-500">
+                    <div class="flex items-center">
+                        <div class="bg-blue-100 p-3 rounded-full">
+                            <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"></path>
+                            </svg>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-600">Total Employees</p>
+                            <p id="totalEmployees" class="text-2xl font-bold text-gray-900">0</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
+                    <div class="flex items-center">
+                        <div class="bg-green-100 p-3 rounded-full">
+                            <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-600">Present Today</p>
+                            <p id="presentToday" class="text-2xl font-bold text-gray-900">0</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-red-500">
+                    <div class="flex items-center">
+                        <div class="bg-red-100 p-3 rounded-full">
+                            <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-600">Absent Today</p>
+                            <p id="absentToday" class="text-2xl font-bold text-gray-900">0</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-yellow-500">
+                    <div class="flex items-center">
+                        <div class="bg-yellow-100 p-3 rounded-full">
+                            <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-600">Late Arrivals</p>
+                            <p id="lateToday" class="text-2xl font-bold text-gray-900">0</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Recent Activity</h3>
+                <div id="recentActivity" class="space-y-3">
+                    <p class="text-gray-500 text-center py-8">No recent activity</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Employee Management Tab -->
+        <div id="employeesContent" class="tab-content hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 id="formTitle" class="text-lg font-semibold text-gray-900">Add New Employee</h3>
+                    <button onclick="toggleEmployeeForm()" id="toggleFormBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                        Add Employee
+                    </button>
+                </div>
+                
+                <div id="employeeForm" class="hidden">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Employee ID</label>
+                            <input type="text" id="empId" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="EMP001">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+                            <input type="text" id="empName" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="John Doe">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Department</label>
+                            <input type="text" id="empDepartment" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter Department">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Position</label>
+                            <input type="text" id="empPosition" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Software Developer">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                            <input type="email" id="empEmail" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="john@company.com">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Phone</label>
+                            <input type="tel" id="empPhone" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="+1 234 567 8900">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Joining Date</label>
+                            <input type="date" id="empJoiningDate" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="saveEmployee()" id="saveEmployeeBtn" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                            Save Employee
+                        </button>
+                        <button onclick="clearEmployeeForm()" class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                            Clear Form
+                        </button>
+                        <button onclick="cancelEdit()" id="cancelEditBtn" class="bg-red-500 hover:bg-red-600 text-white px-6 py-2 rounded-lg font-medium transition-colors hidden">
+                            Cancel Edit
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Employee List -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Employee Directory</h3>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee ID</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Department</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Position</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Joining Date</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="employeeTableBody" class="bg-white divide-y divide-gray-200">
+                            <tr>
+                                <td colspan="7" class="px-6 py-8 text-center text-gray-500">No employees added yet</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Attendance Tab -->
+        <div id="attendanceContent" class="tab-content hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Manual Attendance -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Mark Attendance</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Select Employee</label>
+                            <div class="relative">
+                                <input type="text" id="employeeSearch" placeholder="Search employee by name or ID..." class="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" autocomplete="off">
+                                <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                    <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                                    </svg>
+                                </div>
+                                <div id="employeeDropdown" class="absolute z-10 w-full bg-white border border-gray-300 rounded-lg shadow-lg mt-1 max-h-60 overflow-y-auto hidden">
+                                    <!-- Search results will appear here -->
+                                </div>
+                            </div>
+                            <input type="hidden" id="attendanceEmployee" value="">
+                            <div id="selectedEmployee" class="mt-2 hidden">
+                                <div class="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <div class="font-medium text-blue-900" id="selectedEmployeeName"></div>
+                                            <div class="text-sm text-blue-700" id="selectedEmployeeDetails"></div>
+                                        </div>
+                                        <button type="button" onclick="clearSelectedEmployee()" class="text-blue-600 hover:text-blue-800">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Date</label>
+                            <input type="date" id="attendanceDate" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        
+                        <!-- Status Selection with Color Buttons -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-3">Mark Status</label>
+                            <div class="grid grid-cols-2 gap-3 mb-4">
+                                <button type="button" id="presentBtn" onclick="selectStatus('Present')" class="status-btn bg-green-500 hover:bg-green-600 text-white py-3 px-4 rounded-lg font-medium transition-colors border-2 border-transparent">
+                                    ✓ PRESENT
+                                </button>
+                                <button type="button" id="absentBtn" onclick="selectStatus('Absent')" class="status-btn bg-red-500 hover:bg-red-600 text-white py-3 px-4 rounded-lg font-medium transition-colors border-2 border-transparent">
+                                    ✗ ABSENT
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button type="button" id="lateBtn" onclick="selectStatus('Late')" class="status-btn bg-yellow-500 hover:bg-yellow-600 text-white py-3 px-4 rounded-lg font-medium transition-colors border-2 border-transparent">
+                                    ⏰ LATE
+                                </button>
+                                <button type="button" id="halfDayBtn" onclick="selectStatus('Half Day')" class="status-btn bg-blue-500 hover:bg-blue-600 text-white py-3 px-4 rounded-lg font-medium transition-colors border-2 border-transparent">
+                                    ◐ HALF DAY
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Time Entry (only shows when Present/Late/Half Day is selected) -->
+                        <div id="timeEntrySection" class="hidden">
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <h4 class="text-sm font-medium text-gray-700 mb-3">Time Entry</h4>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Login Time</label>
+                                        <input type="time" id="checkinTime" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Logout Time</label>
+                                        <input type="time" id="checkoutTime" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm">
+                                    </div>
+                                </div>
+                                <div class="mt-2 flex gap-2">
+                                    <button type="button" onclick="setCurrentTime('checkin')" class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded hover:bg-green-200 transition-colors">
+                                        Set Current Time for Login
+                                    </button>
+                                    <button type="button" onclick="setCurrentTime('checkout')" class="text-xs bg-red-100 text-red-700 px-2 py-1 rounded hover:bg-red-200 transition-colors">
+                                        Set Current Time for Logout
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="markAttendance()" id="markAttendanceBtn" class="w-full bg-gray-400 text-white py-3 px-4 rounded-lg font-medium transition-colors cursor-not-allowed" disabled>
+                            Select Employee and Status First
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Check-in -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Quick Check-in/Check-out</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Select Employee</label>
+                            <select id="quickEmployee" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">Choose Employee</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button onclick="quickCheckin()" class="bg-green-600 hover:bg-green-700 text-white py-3 px-4 rounded-lg font-medium transition-colors">
+                                Check In Now
+                            </button>
+                            <button onclick="quickCheckout()" class="bg-red-600 hover:bg-red-700 text-white py-3 px-4 rounded-lg font-medium transition-colors">
+                                Check Out Now
+                            </button>
+                        </div>
+                        <div id="quickAttendanceStatus" class="text-center text-sm text-gray-600 mt-4"></div>
+                    </div>
+
+                    <!-- Today's Attendance Summary -->
+                    <div class="mt-8 pt-6 border-t border-gray-200">
+                        <h4 class="text-md font-semibold text-gray-900 mb-3">Today's Attendance</h4>
+                        <div id="todayAttendanceList" class="space-y-2 max-h-64 overflow-y-auto">
+                            <p class="text-gray-500 text-center py-4">No attendance records for today</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reports Tab -->
+        <div id="reportsContent" class="tab-content hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Generate Reports</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">From Date</label>
+                        <input type="date" id="reportFromDate" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">To Date</label>
+                        <input type="date" id="reportToDate" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Department</label>
+                        <select id="reportDepartment" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">All Departments</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="generateReport()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                        Generate Report
+                    </button>
+                    <button onclick="exportToExcel()" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                        Export to Excel
+                    </button>
+                </div>
+            </div>
+
+            <!-- Report Results -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Attendance Report</h3>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee ID</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Department</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Check-in</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Check-out</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Hours</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportTableBody" class="bg-white divide-y divide-gray-200">
+                            <tr>
+                                <td colspan="8" class="px-6 py-8 text-center text-gray-500">No data available. Generate a report to view attendance records.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let employees = JSON.parse(localStorage.getItem('employees')) || [];
+        let attendanceRecords = JSON.parse(localStorage.getItem('attendanceRecords')) || [];
+        let currentTab = 'dashboard';
+        let selectedStatus = '';
+        let editingEmployeeId = null;
+
+        // Initialize the application
+        function init() {
+            updateCurrentTime();
+            setInterval(updateCurrentTime, 1000);
+            
+            // Set default dates
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('attendanceDate').value = today;
+            document.getElementById('reportFromDate').value = today;
+            document.getElementById('reportToDate').value = today;
+            
+            updateDashboard();
+            updateEmployeeTable();
+            updateEmployeeDropdowns();
+            updateDepartmentDropdown();
+            updateTodayAttendance();
+            setupEmployeeSearch();
+        }
+
+        // Employee search functionality
+        function setupEmployeeSearch() {
+            const searchInput = document.getElementById('employeeSearch');
+            const dropdown = document.getElementById('employeeDropdown');
+            
+            searchInput.addEventListener('input', function() {
+                const searchTerm = this.value.toLowerCase().trim();
+                
+                if (searchTerm.length === 0) {
+                    dropdown.classList.add('hidden');
+                    return;
+                }
+                
+                const filteredEmployees = employees.filter(emp => 
+                    emp.name.toLowerCase().includes(searchTerm) || 
+                    emp.id.toLowerCase().includes(searchTerm) ||
+                    emp.department.toLowerCase().includes(searchTerm)
+                );
+                
+                if (filteredEmployees.length === 0) {
+                    dropdown.innerHTML = '<div class="p-3 text-gray-500 text-center">No employees found</div>';
+                } else {
+                    dropdown.innerHTML = filteredEmployees.map(emp => `
+                        <div class="p-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0" onclick="selectEmployee('${emp.id}')">
+                            <div class="font-medium text-gray-900">${emp.name}</div>
+                            <div class="text-sm text-gray-600">${emp.id} • ${emp.department} • ${emp.position}</div>
+                        </div>
+                    `).join('');
+                }
+                
+                dropdown.classList.remove('hidden');
+            });
+            
+            searchInput.addEventListener('focus', function() {
+                if (this.value.trim().length > 0) {
+                    dropdown.classList.remove('hidden');
+                }
+            });
+            
+            // Hide dropdown when clicking outside
+            document.addEventListener('click', function(e) {
+                if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) {
+                    dropdown.classList.add('hidden');
+                }
+            });
+        }
+
+        function selectEmployee(employeeId) {
+            const employee = employees.find(emp => emp.id === employeeId);
+            if (!employee) return;
+            
+            // Set the hidden input value
+            document.getElementById('attendanceEmployee').value = employeeId;
+            
+            // Clear search input and hide dropdown
+            document.getElementById('employeeSearch').value = '';
+            document.getElementById('employeeDropdown').classList.add('hidden');
+            
+            // Show selected employee card
+            document.getElementById('selectedEmployeeName').textContent = employee.name;
+            document.getElementById('selectedEmployeeDetails').textContent = `${employee.id} • ${employee.department} • ${employee.position}`;
+            document.getElementById('selectedEmployee').classList.remove('hidden');
+            
+            // Update the mark attendance button
+            updateMarkAttendanceButton();
+        }
+
+        function clearSelectedEmployee() {
+            document.getElementById('attendanceEmployee').value = '';
+            document.getElementById('selectedEmployee').classList.add('hidden');
+            document.getElementById('employeeSearch').value = '';
+            updateMarkAttendanceButton();
+        }
+
+        // Update department dropdown for reports
+        function updateDepartmentDropdown() {
+            const dropdown = document.getElementById('reportDepartment');
+            const currentValue = dropdown.value;
+            
+            // Get unique departments from employees
+            const departments = [...new Set(employees.map(emp => emp.department).filter(dept => dept))];
+            
+            dropdown.innerHTML = '<option value="">All Departments</option>' +
+                departments.map(dept => `<option value="${dept}">${dept}</option>`).join('');
+            
+            // Restore previous selection if still valid
+            if (currentValue && departments.includes(currentValue)) {
+                dropdown.value = currentValue;
+            }
+        }
+
+        // Update current time display
+        function updateCurrentTime() {
+            const now = new Date();
+            const timeString = now.toLocaleString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            document.getElementById('currentTime').textContent = timeString;
+        }
+
+        // Tab management
+        function showTab(tabName) {
+            // Hide all tab contents
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabContents.forEach(content => content.classList.add('hidden'));
+            
+            // Remove active class from all tabs
+            const tabButtons = document.querySelectorAll('.tab-button');
+            tabButtons.forEach(button => {
+                button.classList.remove('border-blue-500', 'text-blue-600');
+                button.classList.add('border-transparent', 'text-gray-500');
+            });
+            
+            // Show selected tab content
+            document.getElementById(tabName + 'Content').classList.remove('hidden');
+            document.getElementById(tabName + 'Content').classList.add('fade-in');
+            
+            // Activate selected tab
+            const activeTab = document.getElementById(tabName + 'Tab');
+            activeTab.classList.remove('border-transparent', 'text-gray-500');
+            activeTab.classList.add('border-blue-500', 'text-blue-600');
+            
+            currentTab = tabName;
+            
+            // Update data when switching tabs
+            if (tabName === 'dashboard') {
+                updateDashboard();
+            } else if (tabName === 'attendance') {
+                updateTodayAttendance();
+            }
+        }
+
+        // Employee management functions
+        function toggleEmployeeForm() {
+            const form = document.getElementById('employeeForm');
+            const button = document.getElementById('toggleFormBtn');
+            
+            if (form.classList.contains('hidden')) {
+                form.classList.remove('hidden');
+                form.classList.add('slide-in');
+                button.textContent = 'Cancel';
+                button.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+                button.classList.add('bg-gray-500', 'hover:bg-gray-600');
+            } else {
+                form.classList.add('hidden');
+                
+                // Reset button based on edit mode
+                if (editingEmployeeId) {
+                    cancelEdit();
+                } else {
+                    button.textContent = 'Add Employee';
+                    button.classList.remove('bg-gray-500', 'hover:bg-gray-600');
+                    button.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                    clearEmployeeForm();
+                }
+            }
+        }
+
+        function editEmployee(empId) {
+            const employee = employees.find(emp => emp.id === empId);
+            if (!employee) {
+                showNotification('Employee not found!', 'error');
+                return;
+            }
+
+            // Set editing mode
+            editingEmployeeId = empId;
+            
+            // Update form title and buttons
+            document.getElementById('formTitle').textContent = 'Edit Employee';
+            document.getElementById('toggleFormBtn').textContent = 'Cancel';
+            document.getElementById('toggleFormBtn').classList.remove('bg-blue-600', 'hover:bg-blue-700');
+            document.getElementById('toggleFormBtn').classList.add('bg-gray-500', 'hover:bg-gray-600');
+            document.getElementById('saveEmployeeBtn').textContent = 'Update Employee';
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+            
+            // Fill form with employee data
+            document.getElementById('empId').value = employee.id;
+            document.getElementById('empName').value = employee.name;
+            document.getElementById('empDepartment').value = employee.department;
+            document.getElementById('empPosition').value = employee.position;
+            document.getElementById('empEmail').value = employee.email || '';
+            document.getElementById('empPhone').value = employee.phone || '';
+            document.getElementById('empJoiningDate').value = employee.joiningDate || '';
+            
+            // Disable employee ID field during edit
+            document.getElementById('empId').disabled = true;
+            document.getElementById('empId').classList.add('bg-gray-100', 'cursor-not-allowed');
+            
+            // Show the form
+            const form = document.getElementById('employeeForm');
+            if (form.classList.contains('hidden')) {
+                form.classList.remove('hidden');
+                form.classList.add('slide-in');
+            }
+            
+            // Scroll to form
+            form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function cancelEdit() {
+            editingEmployeeId = null;
+            
+            // Reset form title and buttons
+            document.getElementById('formTitle').textContent = 'Add New Employee';
+            document.getElementById('toggleFormBtn').textContent = 'Add Employee';
+            document.getElementById('toggleFormBtn').classList.remove('bg-gray-500', 'hover:bg-gray-600');
+            document.getElementById('toggleFormBtn').classList.add('bg-blue-600', 'hover:bg-blue-700');
+            document.getElementById('saveEmployeeBtn').textContent = 'Save Employee';
+            document.getElementById('cancelEditBtn').classList.add('hidden');
+            
+            // Re-enable employee ID field
+            document.getElementById('empId').disabled = false;
+            document.getElementById('empId').classList.remove('bg-gray-100', 'cursor-not-allowed');
+            
+            // Clear and hide form
+            clearEmployeeForm();
+            toggleEmployeeForm();
+        }
+
+        function saveEmployee() {
+            if (editingEmployeeId) {
+                updateEmployee();
+            } else {
+                addEmployee();
+            }
+        }
+
+        function updateEmployee() {
+            const empId = editingEmployeeId;
+            const empName = document.getElementById('empName').value.trim();
+            const empDepartment = document.getElementById('empDepartment').value.trim();
+            const empPosition = document.getElementById('empPosition').value.trim();
+            const empEmail = document.getElementById('empEmail').value.trim();
+            const empPhone = document.getElementById('empPhone').value.trim();
+            const empJoiningDate = document.getElementById('empJoiningDate').value;
+
+            if (!empName || !empDepartment || !empPosition) {
+                alert('Please fill in all required fields (Name, Department, Position)');
+                return;
+            }
+
+            // Find and update the employee
+            const employeeIndex = employees.findIndex(emp => emp.id === empId);
+            if (employeeIndex === -1) {
+                showNotification('Employee not found!', 'error');
+                return;
+            }
+
+            // Update employee data
+            employees[employeeIndex] = {
+                ...employees[employeeIndex],
+                name: empName,
+                department: empDepartment,
+                position: empPosition,
+                email: empEmail,
+                phone: empPhone,
+                joiningDate: empJoiningDate,
+                lastModified: new Date().toISOString()
+            };
+
+            localStorage.setItem('employees', JSON.stringify(employees));
+            
+            updateEmployeeTable();
+            updateEmployeeDropdowns();
+            updateDashboard();
+            updateDepartmentDropdown();
+            cancelEdit();
+            
+            showNotification('Employee updated successfully!', 'success');
+        }
+
+        function addEmployee() {
+            const empId = document.getElementById('empId').value.trim();
+            const empName = document.getElementById('empName').value.trim();
+            const empDepartment = document.getElementById('empDepartment').value.trim();
+            const empPosition = document.getElementById('empPosition').value.trim();
+            const empEmail = document.getElementById('empEmail').value.trim();
+            const empPhone = document.getElementById('empPhone').value.trim();
+            const empJoiningDate = document.getElementById('empJoiningDate').value;
+
+            if (!empId || !empName || !empDepartment || !empPosition) {
+                alert('Please fill in all required fields (ID, Name, Department, Position)');
+                return;
+            }
+
+            // Check if employee ID already exists
+            if (employees.find(emp => emp.id === empId)) {
+                alert('Employee ID already exists. Please use a different ID.');
+                return;
+            }
+
+            const employee = {
+                id: empId,
+                name: empName,
+                department: empDepartment,
+                position: empPosition,
+                email: empEmail,
+                phone: empPhone,
+                joiningDate: empJoiningDate,
+                dateAdded: new Date().toISOString()
+            };
+
+            employees.push(employee);
+            localStorage.setItem('employees', JSON.stringify(employees));
+            
+            updateEmployeeTable();
+            updateEmployeeDropdowns();
+            updateDashboard();
+            updateDepartmentDropdown();
+            clearEmployeeForm();
+            toggleEmployeeForm();
+            
+            showNotification('Employee added successfully!', 'success');
+        }
+
+        function clearEmployeeForm() {
+            document.getElementById('empId').value = '';
+            document.getElementById('empName').value = '';
+            document.getElementById('empDepartment').value = '';
+            document.getElementById('empPosition').value = '';
+            document.getElementById('empEmail').value = '';
+            document.getElementById('empPhone').value = '';
+            document.getElementById('empJoiningDate').value = '';
+            
+            // Reset form state if in edit mode
+            if (editingEmployeeId) {
+                editingEmployeeId = null;
+                document.getElementById('formTitle').textContent = 'Add New Employee';
+                document.getElementById('saveEmployeeBtn').textContent = 'Save Employee';
+                document.getElementById('cancelEditBtn').classList.add('hidden');
+                
+                // Re-enable employee ID field
+                document.getElementById('empId').disabled = false;
+                document.getElementById('empId').classList.remove('bg-gray-100', 'cursor-not-allowed');
+            }
+        }
+
+        function deleteEmployee(empId) {
+            const employee = employees.find(emp => emp.id === empId);
+            if (!employee) {
+                showNotification('Employee not found!', 'error');
+                return;
+            }
+
+            // Count attendance records for this employee
+            const attendanceCount = attendanceRecords.filter(record => record.employeeId === empId).length;
+            
+            let confirmMessage = `Are you sure you want to delete "${employee.name}" (${employee.id})?`;
+            if (attendanceCount > 0) {
+                confirmMessage += `\n\nThis will also permanently delete ${attendanceCount} attendance record${attendanceCount > 1 ? 's' : ''}.`;
+            }
+            confirmMessage += '\n\nThis action cannot be undone.';
+
+            if (confirm(confirmMessage)) {
+                // Remove employee from employees array
+                employees = employees.filter(emp => emp.id !== empId);
+                
+                // Remove all attendance records for this employee
+                const recordsBeforeDelete = attendanceRecords.length;
+                attendanceRecords = attendanceRecords.filter(record => record.employeeId !== empId);
+                const recordsDeleted = recordsBeforeDelete - attendanceRecords.length;
+                
+                // Save to localStorage
+                localStorage.setItem('employees', JSON.stringify(employees));
+                localStorage.setItem('attendanceRecords', JSON.stringify(attendanceRecords));
+                
+                // Update all relevant UI components
+                updateEmployeeTable();
+                updateEmployeeDropdowns();
+                updateDashboard();
+                updateTodayAttendance();
+                updateDepartmentDropdown();
+                
+                // Clear any selected employee in attendance forms
+                clearSelectedEmployee();
+                document.getElementById('quickEmployee').value = '';
+                
+                // Show success notification with details
+                let successMessage = `Employee "${employee.name}" deleted successfully!`;
+                if (recordsDeleted > 0) {
+                    successMessage += ` (${recordsDeleted} attendance record${recordsDeleted > 1 ? 's' : ''} also removed)`;
+                }
+                showNotification(successMessage, 'success');
+            }
+        }
+
+        function updateEmployeeTable() {
+            const tbody = document.getElementById('employeeTableBody');
+            
+            if (employees.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="px-6 py-8 text-center text-gray-500">No employees added yet</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = employees.map(emp => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${emp.id}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${emp.name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${emp.department}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${emp.position}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${emp.joiningDate ? new Date(emp.joiningDate).toLocaleDateString() : 'N/A'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <div>${emp.email || 'N/A'}</div>
+                        <div class="text-gray-500">${emp.phone || 'N/A'}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <div class="flex gap-2">
+                            <button onclick="editEmployee('${emp.id}')" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded-lg text-xs font-medium transition-colors duration-200 flex items-center gap-1">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                </svg>
+                                Edit
+                            </button>
+                            <button onclick="deleteEmployee('${emp.id}')" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-lg text-xs font-medium transition-colors duration-200 flex items-center gap-1">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                                Delete
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateEmployeeDropdowns() {
+            const dropdowns = ['attendanceEmployee', 'quickEmployee'];
+            
+            dropdowns.forEach(dropdownId => {
+                const dropdown = document.getElementById(dropdownId);
+                const currentValue = dropdown.value;
+                
+                dropdown.innerHTML = '<option value="">Choose Employee</option>' +
+                    employees.map(emp => `<option value="${emp.id}">${emp.name} (${emp.id})</option>`).join('');
+                
+                // Restore previous selection if still valid
+                if (currentValue && employees.find(emp => emp.id === currentValue)) {
+                    dropdown.value = currentValue;
+                }
+                
+                // Add event listener for attendance employee dropdown
+                if (dropdownId === 'attendanceEmployee') {
+                    dropdown.addEventListener('change', updateMarkAttendanceButton);
+                }
+            });
+        }
+
+        // Status selection functions
+        function selectStatus(status) {
+            selectedStatus = status;
+            
+            // Reset all buttons
+            const buttons = document.querySelectorAll('.status-btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('ring-4', 'ring-white', 'ring-opacity-50');
+                btn.classList.add('border-transparent');
+            });
+            
+            // Highlight selected button
+            const selectedBtn = document.getElementById(status.toLowerCase().replace(' ', '') + 'Btn');
+            selectedBtn.classList.add('ring-4', 'ring-white', 'ring-opacity-50');
+            selectedBtn.classList.remove('border-transparent');
+            
+            // Show/hide time entry section
+            const timeSection = document.getElementById('timeEntrySection');
+            if (status === 'Absent') {
+                timeSection.classList.add('hidden');
+                // Clear time fields for absent
+                document.getElementById('checkinTime').value = '';
+                document.getElementById('checkoutTime').value = '';
+            } else {
+                timeSection.classList.remove('hidden');
+                // Auto-set current time for login if Present is selected
+                if (status === 'Present') {
+                    setCurrentTime('checkin');
+                }
+            }
+            
+            updateMarkAttendanceButton();
+        }
+
+        function setCurrentTime(type) {
+            const now = new Date();
+            const timeString = now.toTimeString().split(' ')[0].substring(0, 5);
+            
+            if (type === 'checkin') {
+                document.getElementById('checkinTime').value = timeString;
+            } else if (type === 'checkout') {
+                document.getElementById('checkoutTime').value = timeString;
+            }
+        }
+
+        function updateMarkAttendanceButton() {
+            const employeeId = document.getElementById('attendanceEmployee').value;
+            const button = document.getElementById('markAttendanceBtn');
+            
+            if (employeeId && selectedStatus) {
+                button.disabled = false;
+                button.classList.remove('bg-gray-400', 'cursor-not-allowed');
+                button.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                button.textContent = `Mark ${selectedStatus}`;
+            } else {
+                button.disabled = true;
+                button.classList.add('bg-gray-400', 'cursor-not-allowed');
+                button.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+                button.textContent = 'Select Employee and Status First';
+            }
+        }
+
+        // Attendance functions
+        function markAttendance() {
+            const employeeId = document.getElementById('attendanceEmployee').value;
+            const date = document.getElementById('attendanceDate').value;
+            const checkinTime = document.getElementById('checkinTime').value;
+            const checkoutTime = document.getElementById('checkoutTime').value;
+            const status = selectedStatus;
+
+            if (!employeeId || !date || !status) {
+                alert('Please select employee, date, and status');
+                return;
+            }
+
+            if ((status === 'Present' || status === 'Late' || status === 'Half Day') && !checkinTime) {
+                alert('Login time is required for ' + status + ' status');
+                return;
+            }
+
+            // Check if attendance already exists for this employee and date
+            const existingRecord = attendanceRecords.find(record => 
+                record.employeeId === employeeId && record.date === date
+            );
+
+            if (existingRecord) {
+                if (confirm('Attendance record already exists for this employee on this date. Do you want to update it?')) {
+                    // Update existing record
+                    existingRecord.checkinTime = checkinTime;
+                    existingRecord.checkoutTime = checkoutTime;
+                    existingRecord.status = status;
+                    existingRecord.hoursWorked = calculateHours(checkinTime, checkoutTime);
+                } else {
+                    return;
+                }
+            } else {
+                // Create new record
+                const record = {
+                    id: Date.now().toString(),
+                    employeeId: employeeId,
+                    date: date,
+                    checkinTime: checkinTime,
+                    checkoutTime: checkoutTime,
+                    status: status,
+                    hoursWorked: calculateHours(checkinTime, checkoutTime),
+                    timestamp: new Date().toISOString()
+                };
+                attendanceRecords.push(record);
+            }
+
+            localStorage.setItem('attendanceRecords', JSON.stringify(attendanceRecords));
+            
+            updateDashboard();
+            updateTodayAttendance();
+            clearAttendanceForm();
+            
+            showNotification('Attendance marked successfully!', 'success');
+        }
+
+        function quickCheckin() {
+            const employeeId = document.getElementById('quickEmployee').value;
+            
+            if (!employeeId) {
+                alert('Please select an employee');
+                return;
+            }
+
+            const today = new Date().toISOString().split('T')[0];
+            const currentTime = new Date().toTimeString().split(' ')[0].substring(0, 5);
+
+            // Check if already checked in today
+            const existingRecord = attendanceRecords.find(record => 
+                record.employeeId === employeeId && record.date === today
+            );
+
+            if (existingRecord && existingRecord.checkinTime) {
+                alert('Employee has already checked in today');
+                return;
+            }
+
+            const record = {
+                id: Date.now().toString(),
+                employeeId: employeeId,
+                date: today,
+                checkinTime: currentTime,
+                checkoutTime: '',
+                status: 'Present',
+                hoursWorked: 0,
+                timestamp: new Date().toISOString()
+            };
+
+            if (existingRecord) {
+                // Update existing record
+                existingRecord.checkinTime = currentTime;
+                existingRecord.status = 'Present';
+            } else {
+                attendanceRecords.push(record);
+            }
+
+            localStorage.setItem('attendanceRecords', JSON.stringify(attendanceRecords));
+            
+            updateDashboard();
+            updateTodayAttendance();
+            updateQuickStatus(employeeId, 'checked in');
+            
+            showNotification('Check-in successful!', 'success');
+        }
+
+        function quickCheckout() {
+            const employeeId = document.getElementById('quickEmployee').value;
+            
+            if (!employeeId) {
+                alert('Please select an employee');
+                return;
+            }
+
+            const today = new Date().toISOString().split('T')[0];
+            const currentTime = new Date().toTimeString().split(' ')[0].substring(0, 5);
+
+            const existingRecord = attendanceRecords.find(record => 
+                record.employeeId === employeeId && record.date === today
+            );
+
+            if (!existingRecord || !existingRecord.checkinTime) {
+                alert('Employee must check in first');
+                return;
+            }
+
+            if (existingRecord.checkoutTime) {
+                alert('Employee has already checked out today');
+                return;
+            }
+
+            existingRecord.checkoutTime = currentTime;
+            existingRecord.hoursWorked = calculateHours(existingRecord.checkinTime, currentTime);
+
+            localStorage.setItem('attendanceRecords', JSON.stringify(attendanceRecords));
+            
+            updateDashboard();
+            updateTodayAttendance();
+            updateQuickStatus(employeeId, 'checked out');
+            
+            showNotification('Check-out successful!', 'success');
+        }
+
+        function updateQuickStatus(employeeId, action) {
+            const employee = employees.find(emp => emp.id === employeeId);
+            const statusDiv = document.getElementById('quickAttendanceStatus');
+            const currentTime = new Date().toLocaleTimeString();
+            
+            statusDiv.innerHTML = `
+                <div class="bg-green-100 border border-green-400 text-green-700 px-3 py-2 rounded">
+                    ${employee.name} ${action} at ${currentTime}
+                </div>
+            `;
+            
+            setTimeout(() => {
+                statusDiv.innerHTML = '';
+            }, 5000);
+        }
+
+        function clearAttendanceForm() {
+            document.getElementById('attendanceEmployee').value = '';
+            document.getElementById('employeeSearch').value = '';
+            document.getElementById('selectedEmployee').classList.add('hidden');
+            document.getElementById('checkinTime').value = '';
+            document.getElementById('checkoutTime').value = '';
+            selectedStatus = '';
+            
+            // Reset all status buttons
+            const buttons = document.querySelectorAll('.status-btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('ring-4', 'ring-white', 'ring-opacity-50');
+                btn.classList.add('border-transparent');
+            });
+            
+            // Hide time entry section
+            document.getElementById('timeEntrySection').classList.add('hidden');
+            
+            updateMarkAttendanceButton();
+        }
+
+        function calculateHours(checkin, checkout) {
+            if (!checkin || !checkout) return 0;
+            
+            const checkinTime = new Date(`2000-01-01 ${checkin}`);
+            const checkoutTime = new Date(`2000-01-01 ${checkout}`);
+            
+            const diffMs = checkoutTime - checkinTime;
+            const diffHours = diffMs / (1000 * 60 * 60);
+            
+            return Math.max(0, Math.round(diffHours * 100) / 100);
+        }
+
+        // Dashboard functions
+        function updateDashboard() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayRecords = attendanceRecords.filter(record => record.date === today);
+            
+            document.getElementById('totalEmployees').textContent = employees.length;
+            document.getElementById('presentToday').textContent = todayRecords.filter(r => r.status === 'Present').length;
+            document.getElementById('absentToday').textContent = employees.length - todayRecords.length;
+            document.getElementById('lateToday').textContent = todayRecords.filter(r => r.status === 'Late').length;
+            
+            updateRecentActivity();
+        }
+
+        function updateRecentActivity() {
+            const recentDiv = document.getElementById('recentActivity');
+            const recentRecords = attendanceRecords
+                .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+                .slice(0, 5);
+            
+            if (recentRecords.length === 0) {
+                recentDiv.innerHTML = '<p class="text-gray-500 text-center py-8">No recent activity</p>';
+                return;
+            }
+            
+            recentDiv.innerHTML = recentRecords.map(record => {
+                const employee = employees.find(emp => emp.id === record.employeeId);
+                const time = new Date(record.timestamp).toLocaleTimeString();
+                const statusColor = {
+                    'Present': 'text-green-600',
+                    'Absent': 'text-red-600',
+                    'Late': 'text-yellow-600',
+                    'Half Day': 'text-blue-600'
+                };
+                
+                return `
+                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                        <div>
+                            <span class="font-medium">${employee ? employee.name : 'Unknown'}</span>
+                            <span class="text-gray-500">marked ${record.status.toLowerCase()}</span>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-sm ${statusColor[record.status] || 'text-gray-600'}">${record.status}</div>
+                            <div class="text-xs text-gray-500">${time}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateTodayAttendance() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayRecords = attendanceRecords.filter(record => record.date === today);
+            const listDiv = document.getElementById('todayAttendanceList');
+            
+            if (todayRecords.length === 0) {
+                listDiv.innerHTML = '<p class="text-gray-500 text-center py-4">No attendance records for today</p>';
+                return;
+            }
+            
+            listDiv.innerHTML = todayRecords.map(record => {
+                const employee = employees.find(emp => emp.id === record.employeeId);
+                const statusColor = {
+                    'Present': 'bg-green-100 text-green-800',
+                    'Absent': 'bg-red-100 text-red-800',
+                    'Late': 'bg-yellow-100 text-yellow-800',
+                    'Half Day': 'bg-blue-100 text-blue-800'
+                };
+                
+                return `
+                    <div class="flex items-center justify-between p-2 bg-gray-50 rounded">
+                        <div>
+                            <span class="font-medium text-sm">${employee ? employee.name : 'Unknown'}</span>
+                            <div class="text-xs text-gray-500">
+                                ${record.checkinTime ? `In: ${record.checkinTime}` : ''} 
+                                ${record.checkoutTime ? `Out: ${record.checkoutTime}` : ''}
+                            </div>
+                        </div>
+                        <span class="px-2 py-1 text-xs rounded-full ${statusColor[record.status] || 'bg-gray-100 text-gray-800'}">
+                            ${record.status}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Report functions
+        function generateReport() {
+            const fromDate = document.getElementById('reportFromDate').value;
+            const toDate = document.getElementById('reportToDate').value;
+            const department = document.getElementById('reportDepartment').value;
+            
+            if (!fromDate || !toDate) {
+                alert('Please select both from and to dates');
+                return;
+            }
+            
+            let filteredRecords = attendanceRecords.filter(record => {
+                const recordDate = new Date(record.date);
+                const from = new Date(fromDate);
+                const to = new Date(toDate);
+                
+                return recordDate >= from && recordDate <= to;
+            });
+            
+            if (department) {
+                filteredRecords = filteredRecords.filter(record => {
+                    const employee = employees.find(emp => emp.id === record.employeeId);
+                    return employee && employee.department === department;
+                });
+            }
+            
+            updateReportTable(filteredRecords);
+        }
+
+        function updateReportTable(records) {
+            const tbody = document.getElementById('reportTableBody');
+            
+            if (records.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="px-6 py-8 text-center text-gray-500">No records found for the selected criteria</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = records.map(record => {
+                const employee = employees.find(emp => emp.id === record.employeeId);
+                const statusColor = {
+                    'Present': 'bg-green-100 text-green-800',
+                    'Absent': 'bg-red-100 text-red-800',
+                    'Late': 'bg-yellow-100 text-yellow-800',
+                    'Half Day': 'bg-blue-100 text-blue-800'
+                };
+                
+                return `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${record.employeeId}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${employee ? employee.name : 'Unknown'}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${employee ? employee.department : 'N/A'}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${new Date(record.date).toLocaleDateString()}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${record.checkinTime || 'N/A'}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${record.checkoutTime || 'N/A'}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${record.hoursWorked || 0}h</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColor[record.status] || 'bg-gray-100 text-gray-800'}">
+                                ${record.status}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function exportToExcel() {
+            const fromDate = document.getElementById('reportFromDate').value;
+            const toDate = document.getElementById('reportToDate').value;
+            const department = document.getElementById('reportDepartment').value;
+            
+            if (!fromDate || !toDate) {
+                alert('Please select both from and to dates before exporting');
+                return;
+            }
+            
+            let filteredRecords = attendanceRecords.filter(record => {
+                const recordDate = new Date(record.date);
+                const from = new Date(fromDate);
+                const to = new Date(toDate);
+                
+                return recordDate >= from && recordDate <= to;
+            });
+            
+            if (department) {
+                filteredRecords = filteredRecords.filter(record => {
+                    const employee = employees.find(emp => emp.id === record.employeeId);
+                    return employee && employee.department === department;
+                });
+            }
+            
+            if (filteredRecords.length === 0) {
+                alert('No records found for the selected criteria');
+                return;
+            }
+            
+            // Prepare data for Excel
+            const excelData = filteredRecords.map(record => {
+                const employee = employees.find(emp => emp.id === record.employeeId);
+                return {
+                    'Employee ID': record.employeeId,
+                    'Employee Name': employee ? employee.name : 'Unknown',
+                    'Department': employee ? employee.department : 'N/A',
+                    'Position': employee ? employee.position : 'N/A',
+                    'Joining Date': employee && employee.joiningDate ? new Date(employee.joiningDate).toLocaleDateString() : 'N/A',
+                    'Date': new Date(record.date).toLocaleDateString(),
+                    'Check-in Time': record.checkinTime || 'N/A',
+                    'Check-out Time': record.checkoutTime || 'N/A',
+                    'Hours Worked': record.hoursWorked || 0,
+                    'Status': record.status,
+                    'Email': employee ? employee.email || 'N/A' : 'N/A',
+                    'Phone': employee ? employee.phone || 'N/A' : 'N/A'
+                };
+            });
+            
+            // Create workbook and worksheet
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(excelData);
+            
+            // Add worksheet to workbook
+            XLSX.utils.book_append_sheet(wb, ws, 'Attendance Report');
+            
+            // Generate filename with date range
+            const filename = `Attendance_Report_${fromDate}_to_${toDate}.xlsx`;
+            
+            // Save file
+            XLSX.writeFile(wb, filename);
+            
+            showNotification('Excel file downloaded successfully!', 'success');
+        }
+
+        // Utility functions
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg text-white font-medium transition-all duration-300 transform translate-x-full`;
+            
+            const bgColor = {
+                'success': 'bg-green-500',
+                'error': 'bg-red-500',
+                'info': 'bg-blue-500',
+                'warning': 'bg-yellow-500'
+            };
+            
+            notification.classList.add(bgColor[type] || bgColor.info);
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            // Animate in
+            setTimeout(() => {
+                notification.classList.remove('translate-x-full');
+            }, 100);
+            
+            // Animate out and remove
+            setTimeout(() => {
+                notification.classList.add('translate-x-full');
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+
+        // Initialize the application when page loads
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97318ef233307e2c',t:'MTc1NTg1NzE5Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
